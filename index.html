@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>契約書管理システム</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>契約書管理システム</h1>
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-page="input">新規契約書作成</button>
+      <button class="nav-btn" data-page="list">契約書一覧</button>
+    </nav>
+  </header>
+
+  <!-- ===== AIキー設定バー ===== -->
+  <div class="ai-key-bar">
+    <div class="ai-key-inner">
+      <span class="ai-key-label">OpenAI API Key</span>
+      <div class="ai-key-input-wrap">
+        <input type="password" id="apiKeyInput" class="ai-key-input" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
+        <button id="btnToggleKey" class="ai-key-toggle" title="キーの表示/非表示">
+          <svg id="iconEyeOff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <path d="M1 1l22 22"/>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+          </svg>
+          <svg id="iconEye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+      <button id="btnSaveKey" class="ai-key-save">保存</button>
+      <span class="ai-key-status" id="keyStatus"></span>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ===== 入力画面 ===== -->
+    <section id="page-input" class="page active">
+      <div class="contract-document">
+        <div class="contract-header">
+          <div class="contract-stamp">契</div>
+          <h2 class="contract-title">不動産売買契約書</h2>
+          <p class="contract-date-line">
+            契約日：<input type="date" id="contractDate" class="inline-input date-input">
+          </p>
+        </div>
+
+        <!-- ===== 音声入力パネル ===== -->
+        <div class="voice-panel">
+          <div class="voice-panel-header">
+            <span class="voice-panel-title">AI音声入力</span>
+            <span class="voice-panel-hint">マイクボタンを押して契約内容を話してください</span>
+          </div>
+          <div class="voice-controls">
+            <button id="btnMic" class="mic-btn" title="音声入力を開始">
+              <svg class="mic-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="1" width="6" height="11" rx="3"/>
+                <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
+              <span class="mic-pulse"></span>
+            </button>
+            <div class="voice-status" id="voiceStatus">待機中</div>
+          </div>
+          <div class="voice-transcript-area">
+            <label class="voice-transcript-label">認識テキスト：</label>
+            <div class="voice-transcript" id="voiceTranscript">ここに音声認識結果が表示されます...</div>
+          </div>
+          <div class="voice-actions">
+            <button id="btnAiParse" class="btn btn-ai" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              AIで自動入力
+            </button>
+            <button id="btnVoiceClear" class="btn btn-secondary btn-sm">テキストクリア</button>
+          </div>
+          <div class="ai-progress" id="aiProgress" style="display:none;">
+            <div class="ai-progress-bar"><div class="ai-progress-fill"></div></div>
+            <span class="ai-progress-text">AIが解析中...</span>
+          </div>
+        </div>
+
+        <div class="contract-body">
+          <!-- 契約当事者 -->
+          <section class="contract-section">
+            <h3 class="section-heading"><span class="heading-number">第1条</span>契約当事者</h3>
+            <div class="parties-grid">
+              <div class="party-block">
+                <label class="party-label">売主（甲）</label>
+                <div class="form-group">
+                  <label class="field-label">氏名・法人名</label>
+                  <input type="text" id="sellerName" class="contract-input" placeholder="山田太郎">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">郵便番号</label>
+                  <div class="input-with-unit">
+                    <span class="unit-prefix">〒</span>
+                    <input type="text" id="sellerZip" class="contract-input" placeholder="100-0001" maxlength="8">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="field-label">都道府県</label>
+                  <input type="text" id="sellerPrefecture" class="contract-input" placeholder="東京都">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">市区町村</label>
+                  <input type="text" id="sellerCity" class="contract-input" placeholder="千代田区丸の内">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">番地・建物名</label>
+                  <input type="text" id="sellerStreet" class="contract-input" placeholder="1-1-1 ○○ビル3F">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">電話番号</label>
+                  <input type="tel" id="sellerPhone" class="contract-input" placeholder="03-1234-5678">
+                </div>
+              </div>
+              <div class="party-divider"><span>＆</span></div>
+              <div class="party-block">
+                <label class="party-label">買主（乙）</label>
+                <div class="form-group">
+                  <label class="field-label">氏名・法人名</label>
+                  <input type="text" id="buyerName" class="contract-input" placeholder="鈴木花子">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">郵便番号</label>
+                  <div class="input-with-unit">
+                    <span class="unit-prefix">〒</span>
+                    <input type="text" id="buyerZip" class="contract-input" placeholder="100-0001" maxlength="8">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="field-label">都道府県</label>
+                  <input type="text" id="buyerPrefecture" class="contract-input" placeholder="東京都">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">市区町村</label>
+                  <input type="text" id="buyerCity" class="contract-input" placeholder="千代田区丸の内">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">番地・建物名</label>
+                  <input type="text" id="buyerStreet" class="contract-input" placeholder="2-2-2 △△マンション101">
+                </div>
+                <div class="form-group">
+                  <label class="field-label">電話番号</label>
+                  <input type="tel" id="buyerPhone" class="contract-input" placeholder="03-9876-5432">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 物件の詳細 -->
+          <section class="contract-section">
+            <h3 class="section-heading"><span class="heading-number">第2条</span>物件の詳細</h3>
+            <div class="form-group">
+              <label class="field-label">物件所在地（都道府県）</label>
+              <input type="text" id="propertyPrefecture" class="contract-input" placeholder="東京都">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label">市区町村</label>
+                <input type="text" id="propertyCity" class="contract-input" placeholder="千代田区丸の内">
+              </div>
+              <div class="form-group">
+                <label class="field-label">番地</label>
+                <input type="text" id="propertyStreet" class="contract-input" placeholder="1-1-1">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label">土地面積</label>
+                <div class="input-with-unit">
+                  <input type="number" id="landArea" class="contract-input numeric" placeholder="150.00" step="0.01" min="0">
+                  <span class="unit-suffix">㎡</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="field-label">建物面積</label>
+                <div class="input-with-unit">
+                  <input type="number" id="buildingArea" class="contract-input numeric" placeholder="120.50" step="0.01" min="0">
+                  <span class="unit-suffix">㎡</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label">築年数</label>
+                <div class="input-with-unit">
+                  <input type="number" id="buildingAge" class="contract-input numeric" placeholder="15" step="1" min="0">
+                  <span class="unit-suffix">年</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="field-label">間取り</label>
+                <input type="text" id="layout" class="contract-input" placeholder="4LDK">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label">構造</label>
+                <select id="structure" class="contract-input">
+                  <option value="">選択してください</option>
+                  <option value="木造">木造</option>
+                  <option value="鉄骨造">鉄骨造（S造）</option>
+                  <option value="鉄筋コンクリート造">鉄筋コンクリート造（RC造）</option>
+                  <option value="鉄骨鉄筋コンクリート造">鉄骨鉄筋コンクリート造（SRC造）</option>
+                  <option value="軽量鉄骨造">軽量鉄骨造</option>
+                  <option value="その他">その他</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="field-label">階数</label>
+                <div class="input-with-unit">
+                  <input type="number" id="floors" class="contract-input numeric" placeholder="2" step="1" min="1">
+                  <span class="unit-suffix">階建て</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 売買代金および支払い条件 -->
+          <section class="contract-section">
+            <h3 class="section-heading"><span class="heading-number">第3条</span>売買代金および支払い条件</h3>
+            <div class="form-group">
+              <label class="field-label">売買代金</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix">金</span>
+                <input type="number" id="salePrice" class="contract-input numeric price" placeholder="50000000" step="1" min="0">
+                <span class="unit-suffix">円</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label">手付金</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix">金</span>
+                <input type="number" id="deposit" class="contract-input numeric price" placeholder="5000000" step="1" min="0">
+                <span class="unit-suffix">円</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label">残代金</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix">金</span>
+                <input type="number" id="remainingPrice" class="contract-input numeric price" placeholder="45000000" step="1" min="0">
+                <span class="unit-suffix">円</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label">手付金支払期日</label>
+              <input type="date" id="depositDeadline" class="contract-input">
+            </div>
+            <div class="form-group">
+              <label class="field-label">残代金支払期日</label>
+              <input type="date" id="remainingDeadline" class="contract-input">
+            </div>
+            <div class="form-group">
+              <label class="field-label">支払い条件（備考）</label>
+              <textarea id="paymentTerms" class="contract-textarea" rows="2" placeholder="例：手付金は契約締結時に支払い、残金は引渡し時に支払う"></textarea>
+            </div>
+          </section>
+
+          <!-- 引渡し -->
+          <section class="contract-section">
+            <h3 class="section-heading"><span class="heading-number">第4条</span>引渡し</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label">引渡し予定日</label>
+                <input type="date" id="deliveryDate" class="contract-input">
+              </div>
+              <div class="form-group">
+                <label class="field-label">引渡し方法</label>
+                <select id="deliveryMethod" class="contract-input">
+                  <option value="">選択してください</option>
+                  <option value="現状有姿">現状有姿</option>
+                  <option value="更地渡し">更地渡し</option>
+                  <option value="リフォーム後">リフォーム後</option>
+                  <option value="その他">その他</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label">引渡し条件・備考</label>
+              <textarea id="deliveryNotes" class="contract-textarea" rows="2" placeholder="例：残置物の撤去は売主の負担とする"></textarea>
+            </div>
+          </section>
+
+          <!-- 所有権移転 -->
+          <section class="contract-section">
+            <h3 class="section-heading"><span class="heading-number">第5条</span>所有権移転</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label">所有権移転日</label>
+                <input type="date" id="transferDate" class="contract-input">
+              </div>
+              <div class="form-group">
+                <label class="field-label">登記費用負担</label>
+                <select id="registrationCost" class="contract-input">
+                  <option value="">選択してください</option>
+                  <option value="買主負担">買主負担</option>
+                  <option value="売主負担">売主負担</option>
+                  <option value="折半">折半</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label">司法書士</label>
+              <input type="text" id="judicialScrivener" class="contract-input" placeholder="例：○○司法書士事務所">
+            </div>
+            <div class="form-group">
+              <label class="field-label">所有権移転に関する特記事項</label>
+              <textarea id="transferNotes" class="contract-textarea" rows="2" placeholder="例：残代金の支払いと同時に所有権を移転する"></textarea>
+            </div>
+          </section>
+        </div>
+
+        <div class="contract-footer">
+          <p>上記の通り契約が成立したことを証するため、本契約書を作成し、甲乙各1通を保有する。</p>
+          <div class="seal-area">
+            <div class="seal-block">
+              <span class="seal-label">甲（売主）</span>
+              <div class="seal-circle">印</div>
+            </div>
+            <div class="seal-block">
+              <span class="seal-label">乙（買主）</span>
+              <div class="seal-circle">印</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="btnClear" class="btn btn-secondary">クリア</button>
+          <button id="btnSave" class="btn btn-primary">契約書を保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 一覧画面 ===== -->
+    <section id="page-list" class="page">
+      <div class="list-header">
+        <h2>保存済み契約書一覧</h2>
+        <div class="list-controls">
+          <input type="text" id="searchInput" class="search-input" placeholder="売主・買主・所在地で検索...">
+          <span class="contract-count" id="contractCount">0 件</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="contract-table" id="contractTable">
+          <thead>
+            <tr>
+              <th class="th-no">No.</th>
+              <th class="th-date">契約日</th>
+              <th class="th-seller">売主</th>
+              <th class="th-buyer">買主</th>
+              <th class="th-location">物件所在地</th>
+              <th class="th-area">面積</th>
+              <th class="th-price">売買代金</th>
+              <th class="th-delivery">引渡日</th>
+              <th class="th-actions">操作</th>
+            </tr>
+          </thead>
+          <tbody id="contractTbody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="empty-icon">📄</div>
+        <p>保存された契約書はありません</p>
+        <button class="btn btn-primary" data-page="input">新規作成する</button>
+      </div>
+    </section>
+
+    <!-- ===== 詳細モーダル ===== -->
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal">
+        <button class="modal-close" id="modalClose">&times;</button>
+        <div class="modal-content" id="modalContent"></div>
+      </div>
+    </div>
+
+    <!-- ===== 編集モーダル ===== -->
+    <div class="modal-overlay" id="editModalOverlay">
+      <div class="modal modal-edit">
+        <button class="modal-close" id="editModalClose">&times;</button>
+        <h2 class="modal-edit-title">契約書の編集</h2>
+        <div class="modal-edit-body" id="editModalBody"></div>
+        <div class="modal-edit-actions">
+          <button id="btnEditCancel" class="btn btn-secondary">キャンセル</button>
+          <button id="btnEditSave" class="btn btn-primary">更新する</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
